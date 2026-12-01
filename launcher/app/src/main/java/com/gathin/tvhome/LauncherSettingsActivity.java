@@ -35,6 +35,7 @@ public final class LauncherSettingsActivity extends Activity {
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
+    private TextView themeChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
@@ -123,6 +124,8 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(dockChoices);
             reverseRow(clockChoices);
         }
+        themeChoice = findViewById(R.id.themeChoice);
+        themeChoice.setOnClickListener(v -> showThemePicker());
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
         animationsChoice = findViewById(R.id.animationsChoice);
@@ -147,6 +150,11 @@ public final class LauncherSettingsActivity extends Activity {
                         .show();
             }
         });
+        TextView updateChoice = findViewById(R.id.updateChoice);
+        if (Updater.enabled(this)) {
+            updateChoice.setVisibility(View.VISIBLE);
+            checkForUpdate(updateChoice);
+        }
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
         if (config.openOnStartChoice) {
             openOnStartChoice.setVisibility(View.VISIBLE);
@@ -222,6 +230,43 @@ public final class LauncherSettingsActivity extends Activity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private static final int THEME_PICKER_REQUEST = 1;
+
+    private void checkForUpdate(TextView row) {
+        int installed = Updater.installedVersion(this);
+        row.setText(getString(R.string.update_state, installed, getString(R.string.update_checking)));
+        row.setOnClickListener(null);
+        Updater.check(this, release -> {
+            if (isFinishing()) return;
+            if (release == null) {
+                row.setText(getString(R.string.update_state, installed, getString(R.string.update_current)));
+                row.setOnClickListener(v -> checkForUpdate(row));
+                return;
+            }
+            row.setText(getString(R.string.update_state, installed,
+                    getString(R.string.update_available, release.versionCode)));
+            row.setOnClickListener(v -> {
+                row.setText(getString(R.string.update_state, installed,
+                        getString(R.string.update_downloading, release.versionCode)));
+                Updater.install(this, release, started -> {
+                    if (!started) checkForUpdate(row);
+                });
+            });
+        });
+    }
+
+    private void showThemePicker() {
+        startActivityForResult(new Intent(this, ThemePickerActivity.class), THEME_PICKER_REQUEST);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != THEME_PICKER_REQUEST || resultCode != RESULT_OK) return;
+        changed();
+        finish();
     }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
@@ -322,6 +367,8 @@ public final class LauncherSettingsActivity extends Activity {
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
+        String theme = ThemeLibrary.current(this);
+        themeChoice.setText(getString(R.string.theme_state, theme != null ? theme : getString(R.string.theme_unknown)));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }
 
