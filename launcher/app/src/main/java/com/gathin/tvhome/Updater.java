@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -155,7 +156,9 @@ final class Updater {
                         session.fsync(out);
                     }
                     Intent status = new Intent(app, UpdateReceiver.class);
-                    session.commit(PendingIntent.getBroadcast(app, id, status, PendingIntent.FLAG_UPDATE_CURRENT)
+                    // The installer fills in how it went. Android 12 wants that said; before it there is no such flag.
+                    int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+                    session.commit(PendingIntent.getBroadcast(app, id, status, PendingIntent.FLAG_UPDATE_CURRENT | mutable)
                             .getIntentSender());
                 }
                 ok = true;
