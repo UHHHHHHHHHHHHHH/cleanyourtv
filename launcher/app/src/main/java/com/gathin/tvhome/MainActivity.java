@@ -95,7 +95,7 @@ import java.util.Set;
 /**
  * tvOS style home: black, a pinned dock row, an app grid, and one glass highlight that springs between tiles.
  */
-public class MainActivity extends Activity implements AppAdapter.TileListener {
+public class MainActivity extends Activity implements AppAdapter.TileListener, VisualizerPanel.Host {
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -278,6 +278,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private static LocalDate lastPetalShower;
     private ThemeFx themeFx;
     private MusicVisual visualizer;
+    private VisualizerFollow visualizerFollow;
+    private boolean dreaming;
+    private final SharedPreferences.OnSharedPreferenceChangeListener settingsFollow = this::settingsSaved;
     /** boot_to_live_tv: open the Live TV app on the first Home of each boot. */
     private boolean bootToLiveTv;
     /** The input in the Live TV tile's launch_actions ("input:<id>"), opened at power-on instead of the Live TV app. */
@@ -435,7 +438,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Home stays resumed under the screensaver, so its visualizer would keep drawing behind the screensaver's own. */
     private final BroadcastReceiver dreamReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_DREAMING_STARTED.equals(intent.getAction())) visualizer.stop();
+            dreaming = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+            if (visualizer == null) return;
+            if (dreaming) visualizer.stop();
             else if (resumed) visualizer.start();
         }
     };
@@ -532,6 +537,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             root.addView(visualizer.view(), root.indexOfChild(findViewById(R.id.sky)), new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
+        visualizerFollow = new VisualizerFollow(this, this, () -> null);
+        if (getResources().getBoolean(R.bool.phone_remote)) RemoteServer.start(this);
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(settingsFollow);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -1202,6 +1210,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private void settingsSaved(SharedPreferences prefs, String key) {
+        if (resumed && Config.SETTINGS_REVISION_KEY.equals(key) && Config.settingsChanged(settingsRevision, settingsRevision())) {
+            recreate();
+        }
+    }
+
+    @Override
+    public MusicVisual visual() {
+        return visualizer;
+    }
+
+    @Override
+    public void restartVisual(VisualizerOptions options) {
+        // The dream receiver is only registered with a visualizer, so switching it on or off rebuilds Home.
+        if (visualizer == null || !options.is(VisualizerOptions.ENABLED)) {
+            recreate();
+            return;
+        }
+        int at = root.indexOfChild(visualizer.view());
+        visualizer.stop();
+        root.removeView(visualizer.view());
+        visualizer = MusicVisual.create(this, false, options);
+        root.addView(visualizer.view(), at, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (resumed && !dreaming) visualizer.start();
+    }
+
     /** Launcher settings' change count (Config.SETTINGS_REVISION_KEY); onResume rebuilds Home when it moved. */
     private long settingsRevision() {
         return getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getLong(Config.SETTINGS_REVISION_KEY, 0);
@@ -1446,6 +1481,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        visualizerFollow.stop();
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(settingsFollow);
         ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
         if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
         RemoteKeys.release(this);

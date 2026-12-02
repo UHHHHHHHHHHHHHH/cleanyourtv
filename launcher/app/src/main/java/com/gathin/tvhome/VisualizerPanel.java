@@ -25,9 +25,9 @@ import android.widget.TextView;
 final class VisualizerPanel extends FrameLayout {
     static final int WIDTH_DP = 400;
     private static final long RESTART_AFTER_MS = 500;
-    private static final int[] RESOLUTIONS = {0, 50, 75, 100};
+    static final int[] RESOLUTIONS = {0, 50, 75, 100};
     /** The settings under each heading, in the order of visualizer_sections. */
-    private static final int[][] SECTIONS = {
+    static final int[][] SECTIONS = {
             {VisualizerOptions.ENABLED, VisualizerOptions.STYLE, VisualizerOptions.RESOLUTION, VisualizerOptions.ADAPT},
             {VisualizerOptions.FEEL, VisualizerOptions.REACTION, VisualizerOptions.SENSITIVITY, VisualizerOptions.PUNCH,
                     VisualizerOptions.SPEED},
@@ -38,7 +38,7 @@ final class VisualizerPanel extends FrameLayout {
     };
     private static final int EFFECTS_SECTION = 4;
     /** On their own page. */
-    private static final int[] EFFECTS = {VisualizerOptions.PIPES, VisualizerOptions.NUMBERS, VisualizerOptions.FRACTALS,
+    static final int[] EFFECTS = {VisualizerOptions.PIPES, VisualizerOptions.NUMBERS, VisualizerOptions.FRACTALS,
             VisualizerOptions.WORMHOLE, VisualizerOptions.WAVES, VisualizerOptions.GALAXY, VisualizerOptions.LASERS,
             VisualizerOptions.INK, VisualizerOptions.NETWORK, VisualizerOptions.LAVA, VisualizerOptions.MACHINE};
 
@@ -222,7 +222,7 @@ final class VisualizerPanel extends FrameLayout {
     }
 
     /** The lines that say what each choice of a setting means, or 0 where the names say it all. */
-    private static int notes(int setting) {
+    static int notes(int setting) {
         switch (setting) {
             case VisualizerOptions.ORDER: return R.array.visualizer_order_notes;
             case VisualizerOptions.TOGETHER: return R.array.visualizer_together_notes;
@@ -364,6 +364,10 @@ final class VisualizerPanel extends FrameLayout {
         SharedPreferences launcher = getContext().getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         // Home rebuilds with the new choices when it is next in front.
         launcher.edit().putLong(Config.SETTINGS_REVISION_KEY, launcher.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
+        reload();
+    }
+
+    void reload() {
         options = Config.visualizerOptions(getContext());
         refresh();
         handler.removeCallbacks(restart);

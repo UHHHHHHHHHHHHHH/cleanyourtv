@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
  * this one only ever starts from Home. Any key returns to Home. Opened from the Visualizer tile (the
  * VisualizerTile alias) it always runs the music visualizer, Ambience when Launcher settings has it off.
  */
-public class ClockActivity extends Activity {
+public class ClockActivity extends Activity implements VisualizerPanel.Host {
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -23,6 +23,9 @@ public class ClockActivity extends Activity {
 
     private ClockScene scene;
     private MusicVisual visualizer;
+    private VisualizerFollow follow;
+    private boolean tile;
+    private boolean resumed;
     /** The press that opened this screen ends here; only a key pressed on this screen closes it. */
     private boolean keyDown;
 
@@ -36,27 +39,51 @@ public class ClockActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
         scene.useHomeWallpaper(this);
-        boolean tile = getComponentName().getClassName().endsWith(".VisualizerTile");
-        VisualizerOptions options = Config.visualizerOptions(this);
-        if (tile || options.is(VisualizerOptions.ENABLED)) {
-            View content = findViewById(R.id.dreamContent);
-            ViewGroup root = (ViewGroup) content.getParent();
-            visualizer = MusicVisual.create(this, true, options);
-            visualizer.setOnPlayingChanged(playing -> scene.setShown(!playing));
-            root.addView(visualizer.view(), root.indexOfChild(content), new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        tile = getComponentName().getClassName().endsWith(".VisualizerTile");
+        restartVisual(Config.visualizerOptions(this));
+        follow = new VisualizerFollow(this, this, () -> null);
+    }
+
+    @Override
+    public MusicVisual visual() {
+        return visualizer;
+    }
+
+    @Override
+    public void restartVisual(VisualizerOptions options) {
+        View content = findViewById(R.id.dreamContent);
+        ViewGroup root = (ViewGroup) content.getParent();
+        if (visualizer != null) {
+            visualizer.stop();
+            root.removeView(visualizer.view());
+            visualizer = null;
+            scene.setShown(true);
         }
+        if (!tile && !options.is(VisualizerOptions.ENABLED)) return;
+        visualizer = MusicVisual.create(this, true, options);
+        visualizer.setOnPlayingChanged(playing -> scene.setShown(!playing));
+        root.addView(visualizer.view(), root.indexOfChild(content), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (resumed) visualizer.start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        follow.stop();
+        super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         scene.start();
         if (visualizer != null) visualizer.start();
     }
 
     @Override
     protected void onPause() {
+        resumed = false;
         scene.stop();
         if (visualizer != null) visualizer.stop();
         super.onPause();

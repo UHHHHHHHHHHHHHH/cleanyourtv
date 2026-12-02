@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Remote</string>
+    <string name="pad_hint">swipe to move, tap for OK</string>
+    <string name="controls_channel">TV controls</string>
+</resources>

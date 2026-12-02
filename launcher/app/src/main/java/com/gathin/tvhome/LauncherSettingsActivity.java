@@ -160,6 +160,11 @@ public final class LauncherSettingsActivity extends Activity {
             openOnStartChoice.setVisibility(View.VISIBLE);
             openOnStartChoice.setOnClickListener(v -> showOpenOnStartPicker());
         }
+        View phoneRemoteChoice = findViewById(R.id.phoneRemoteChoice);
+        if (getResources().getBoolean(R.bool.phone_remote)) {
+            phoneRemoteChoice.setVisibility(View.VISIBLE);
+            phoneRemoteChoice.setOnClickListener(v -> showPhoneRemote());
+        }
         View visualizerChoice = findViewById(R.id.visualizerChoice);
         if (Config.visualizerOffered(this)) {
             visualizerChoice.setVisibility(View.VISIBLE);
@@ -255,6 +260,22 @@ public final class LauncherSettingsActivity extends Activity {
                 });
             });
         });
+    }
+
+    private void showPhoneRemote() {
+        java.util.List<String> addresses = PhoneRemote.addresses();
+        String url = addresses.isEmpty() ? getString(R.string.phone_remote_no_wifi)
+                : "http://" + addresses.get(0) + ":" + RemoteServer.PORT;
+        PhoneRemote remote = RemoteServer.api();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.phone_remote_row)
+                .setMessage(getString(R.string.phone_remote_info, url, remote.code()))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.phone_remote_new_code, (d, w) -> {
+                    remote.newCode();
+                    showPhoneRemote();
+                })
+                .show();
     }
 
     private void showThemePicker() {

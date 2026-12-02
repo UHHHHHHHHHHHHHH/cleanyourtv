@@ -71,6 +71,15 @@
     <string name="theme_current" translatable="false">%1$s · current</string>
     <string name="theme_empty" translatable="false">No themes stored on this TV yet</string>
     <string name="theme_failed" translatable="false">Could not switch theme</string>
+    <string name="phone_remote_row" translatable="false">Phone remote</string>
+    <string name="phone_remote_info" translatable="false">On a phone on this Wi-Fi, open\n\n%1$s\n\nand enter the code %2$s.</string>
+    <string name="phone_remote_no_wifi" translatable="false">(not on a network)</string>
+    <string name="phone_remote_new_code" translatable="false">New code, log phones out</string>
+    <string name="phone_remote_code_toast" translatable="false">Phone remote code: %1$s</string>
+    <plurals name="phone_remote_sleep">
+        <item quantity="one">The TV turns off in %d minute</item>
+        <item quantity="other">The TV turns off in %d minutes</item>
+    </plurals>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="wallpaper_none">None</string>
     <string name="wallpaper_applied">Wallpaper changed</string>

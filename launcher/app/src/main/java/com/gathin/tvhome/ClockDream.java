@@ -17,6 +17,7 @@ public class ClockDream extends DreamService implements VisualizerPanel.Host {
     private ClockScene scene;
     private MusicVisual visualizer;
     private VisualizerPanel panel;
+    private VisualizerFollow follow;
     private boolean dreaming;
     /** A colour key was pressed for the panel, so its release is not for anyone else either. */
     private int swallow = KeyEvent.KEYCODE_UNKNOWN;
@@ -38,6 +39,7 @@ public class ClockDream extends DreamService implements VisualizerPanel.Host {
         scene = new ClockScene(getWindow().getDecorView());
         scene.useHomeWallpaper(this);
         restartVisual(Config.visualizerOptions(this));
+        follow = new VisualizerFollow(this, this, () -> panel);
     }
 
     @Override
@@ -160,6 +162,7 @@ public class ClockDream extends DreamService implements VisualizerPanel.Host {
     @Override
     public void onDetachedFromWindow() {
         if (scene != null) scene.stop();
+        if (follow != null) follow.stop();
         super.onDetachedFromWindow();
     }
 }

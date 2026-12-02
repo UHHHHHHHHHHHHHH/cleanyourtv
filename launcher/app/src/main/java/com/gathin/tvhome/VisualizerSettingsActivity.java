@@ -13,6 +13,7 @@ public final class VisualizerSettingsActivity extends Activity implements Visual
     private VisualizerPanel panel;
     private MusicVisual visual;
     private boolean resumed;
+    private VisualizerFollow follow;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -29,6 +30,13 @@ public final class VisualizerSettingsActivity extends Activity implements Visual
                 Gravity.START | Gravity.TOP));
         setContentView(root);
         panel.open();
+        follow = new VisualizerFollow(this, this, () -> panel);
+    }
+
+    @Override
+    protected void onDestroy() {
+        follow.stop();
+        super.onDestroy();
     }
 
     @Override
