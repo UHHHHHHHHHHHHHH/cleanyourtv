@@ -190,7 +190,8 @@ class TheManifestReader(unittest.TestCase):
 
     def test_the_shipped_manifest_is_quiet(self):
         names = permissions_in(MANIFEST.read_text(encoding="utf-8"))
-        self.assertEqual([], network_permissions(names))
+        # The fork's updater (Updater.java) is the one thing that reaches the network.
+        self.assertEqual(["android.permission.INTERNET"], network_permissions(names))
         self.assertEqual([], unreviewed_permissions(names))
 
 

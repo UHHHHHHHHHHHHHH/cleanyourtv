@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -60,31 +61,63 @@ final class Updater {
         }
     }
 
-    /** At most once a day: reports a newer release on the main thread, or nothing. */
+    /** A newer release Home found but could not show because it was no longer in front. */
+    private static volatile Release pending;
+    private static volatile boolean checking;
+
+    /**
+     * At most once a day, reports a newer release on the main thread, or nothing. A check only counts once GitHub
+     * has answered, so a TV that comes back on before its Wi-Fi asks again on the next Home. A release kept with
+     * {@link #keep} is reported first, without asking GitHub.
+     */
     static void checkDaily(Context ctx, Consumer<Release> newer) {
         if (!enabled(ctx)) return;
+        Release waiting = pending;
+        if (waiting != null) {
+            pending = null;
+            if (waiting.versionCode > installedVersion(ctx)) {
+                newer.accept(waiting);
+                return;
+            }
+        }
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        long now = System.currentTimeMillis();
-        if (now - prefs.getLong(CHECKED_AT, 0) < DAY_MS) return;
-        prefs.edit().putLong(CHECKED_AT, now).apply();
-        check(ctx, release -> {
+        if (checking || System.currentTimeMillis() - prefs.getLong(CHECKED_AT, 0) < DAY_MS) return;
+        checking = true;
+        fetch(ctx, (answered, release) -> {
+            checking = false;
+            if (answered) prefs.edit().putLong(CHECKED_AT, System.currentTimeMillis()).apply();
             if (release != null) newer.accept(release);
         });
     }
 
+    static void keep(Release release) {
+        pending = release;
+    }
+
     /** Reports the latest release when it is newer than this build, else null, on the main thread. */
     static void check(Context ctx, Consumer<Release> result) {
+        fetch(ctx, (answered, release) -> result.accept(release));
+    }
+
+    private interface Answer {
+        void accept(boolean answered, Release newer);
+    }
+
+    private static void fetch(Context ctx, Answer answer) {
         Context app = ctx.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             Release latest = null;
+            boolean answered = false;
             try {
                 latest = latest(app.getString(R.string.update_repo));
+                answered = true;
             } catch (IOException | RuntimeException | org.json.JSONException e) {
                 Log.w(TAG, "no release to compare with", e);
             }
             Release newer = latest != null && latest.versionCode > installedVersion(app) ? latest : null;
-            main.post(() -> result.accept(newer));
+            boolean reached = answered;
+            main.post(() -> answer.accept(reached, newer));
         }, "UpdateCheck").start();
     }
 
@@ -123,7 +156,9 @@ final class Updater {
                         session.fsync(out);
                     }
                     Intent status = new Intent(app, UpdateReceiver.class);
-                    session.commit(PendingIntent.getBroadcast(app, id, status, PendingIntent.FLAG_UPDATE_CURRENT)
+                    // The installer fills in how it went. Android 12 wants that said; before it there is no such flag.
+                    int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+                    session.commit(PendingIntent.getBroadcast(app, id, status, PendingIntent.FLAG_UPDATE_CURRENT | mutable)
                             .getIntentSender());
                 }
                 ok = true;

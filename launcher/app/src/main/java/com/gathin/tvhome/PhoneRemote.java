@@ -142,7 +142,7 @@ final class PhoneRemote {
         for (int i = 0; i < VisualizerOptions.COUNT; i++) values.put(options.get(i));
         JSONArray shapes = new JSONArray();
         for (int k = 0; k < VisualizerOptions.SHAPE_COUNT; k++) shapes.put(options.shape(k));
-        s.put("vis", new JSONObject().put("offered", Config.visualizerOffered(context)).put("values", values)
+        s.put("vis", new JSONObject().put("offered", true).put("values", values)
                 .put("shapes", shapes));
         s.put("sounds", new JSONArray(sounds().keySet()));
         s.put("sleepIn", sleepAt == 0 ? 0 : Math.max(0, (sleepAt - SystemClock.elapsedRealtime()) / 1000));

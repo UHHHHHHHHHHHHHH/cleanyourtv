@@ -36,6 +36,7 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
     private TextView themeChoice;
+    private TextView visualizerChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
@@ -126,6 +127,8 @@ public final class LauncherSettingsActivity extends Activity {
         }
         themeChoice = findViewById(R.id.themeChoice);
         themeChoice.setOnClickListener(v -> showThemePicker());
+        visualizerChoice = findViewById(R.id.visualizerChoice);
+        visualizerChoice.setOnClickListener(v -> open(new Intent(this, VisualizerSettingsActivity.class)));
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
         animationsChoice = findViewById(R.id.animationsChoice);
@@ -164,11 +167,6 @@ public final class LauncherSettingsActivity extends Activity {
         if (getResources().getBoolean(R.bool.phone_remote)) {
             phoneRemoteChoice.setVisibility(View.VISIBLE);
             phoneRemoteChoice.setOnClickListener(v -> showPhoneRemote());
-        }
-        View visualizerChoice = findViewById(R.id.visualizerChoice);
-        if (Config.visualizerOffered(this)) {
-            visualizerChoice.setVisibility(View.VISIBLE);
-            visualizerChoice.setOnClickListener(v -> open(new Intent(this, VisualizerSettingsActivity.class)));
         }
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
@@ -390,6 +388,10 @@ public final class LauncherSettingsActivity extends Activity {
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         String theme = ThemeLibrary.current(this);
         themeChoice.setText(getString(R.string.theme_state, theme != null ? theme : getString(R.string.theme_unknown)));
+        VisualizerOptions visual = Config.visualizerOptions(this);
+        visualizerChoice.setText(getString(R.string.visualizer_state, getString(!visual.is(VisualizerOptions.ENABLED)
+                ? R.string.off : visual.get(VisualizerOptions.STYLE) == VisualizerOptions.AMBIENCE
+                ? R.string.visualizer_ambience : R.string.visualizer_bars)));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }
 
@@ -398,6 +400,13 @@ public final class LauncherSettingsActivity extends Activity {
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
                 || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        // Back from the Visualizer page, whose choices the Visualizer row shows.
+        refresh();
     }
 
     private void open(Intent intent) {

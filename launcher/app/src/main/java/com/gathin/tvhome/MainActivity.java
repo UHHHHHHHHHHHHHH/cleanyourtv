@@ -1082,7 +1082,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, V
     }
 
     private void offerUpdate(Updater.Release release) {
-        if (!resumed || isFinishing()) return;
+        if (!resumed || isFinishing()) {
+            Updater.keep(release);
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.update_title)
                 .setMessage(getString(R.string.update_message, release.versionCode))
@@ -2738,12 +2741,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, V
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_screensaver, 0, 0, 0);
         button.setContentDescription(getString(R.string.dream_name));
         button.setOnClickListener(v -> open(RemoteKeys.screensaver(this)));
-        if (Config.visualizerOffered(this)) {
-            button.setOnLongClickListener(v -> {
-                open(new Intent(this, VisualizerSettingsActivity.class));
-                return true;
-            });
-        }
+        button.setOnLongClickListener(v -> {
+            open(new Intent(this, VisualizerSettingsActivity.class));
+            return true;
+        });
         // Before Inputs; the Hebrew bar runs the other way, so after it there.
         bar.addView(button, bar.indexOfChild(btnInputs) + (getResources().getBoolean(R.bool.rtl_menu_bar) ? 1 : 0));
         screensaverPill = button;

@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import manage  # noqa: E402
 
 # The two keys the Keys table gives the `#RRGGBB` cell.
-COLOUR_KEYS = {"background_color", "accent_color"}
+COLOUR_KEYS = {"background_color", "accent_color", "visualizer_color"}
 CONFIG_JAVA = ROOT / "launcher/app/src/main/java/com/gathin/tvhome/Config.java"
 FESTIVAL_JAVA = ROOT / "launcher/app/src/main/java/com/gathin/tvhome/Festival.java"
 
