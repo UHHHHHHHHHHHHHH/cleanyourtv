@@ -7,8 +7,9 @@ one-topic rules) does not apply.
 
 ## Branches
 
-- `main` is the fork's trunk and its default branch. Work goes on its own branch (`niels/...`, `dennie-...`) and
-  lands on `main` through a pull request. Upstream changes are synced into `main` too.
+- `main` is the fork's trunk and its default branch. Niels and Dennie may push straight to `main`; bigger work can
+  still go on its own branch (`niels/...`, `dennie-...`) and land through a pull request. Upstream changes are
+  synced into `main` too.
 - `release` is what the TVs run. It only ever moves to `main` (a fast-forward, `git push fork fork/main:release`),
   never takes a merge of its own, and Niels decides when it moves.
 
