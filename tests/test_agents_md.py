@@ -240,7 +240,8 @@ class WorkflowSuiteCommandTest(unittest.TestCase):
 
 class AgentsEntryPointsTest(unittest.TestCase):
     def test_claude_and_gemini_import_agents_md(self):
-        for name in ("CLAUDE.md", "GEMINI.md"):
+        # The fork's CLAUDE.md is its own: upstream's contribution process in AGENTS.md does not apply here.
+        for name in ("GEMINI.md",):
             with self.subTest(file=name):
                 lines = (ROOT / name).read_text(encoding="utf-8").split("\n")
                 self.assertIn("@AGENTS.md", [l.strip() for l in lines], f"{name} must import AGENTS.md")

@@ -56,6 +56,14 @@ SCREENSHOT_WANTED = {
     "wallpaper_moods", "wallpaper_order", "wallpaper_true_color", "wifi_label_width",
     "wifi_status_color",
 }
+# Keys only this fork has: its visualizer, theme sounds and screensaver button have no screenshots yet.
+SCREENSHOT_WANTED |= {
+    "fx_volume", "screensaver_pill", "visualizer", "visualizer_adapt", "visualizer_color", "visualizer_depth",
+    "visualizer_fade", "visualizer_feel", "visualizer_fractals", "visualizer_galaxy", "visualizer_ink",
+    "visualizer_lasers", "visualizer_lava", "visualizer_lines", "visualizer_machine", "visualizer_negative",
+    "visualizer_network", "visualizer_numbers", "visualizer_order", "visualizer_pipes", "visualizer_reaction",
+    "visualizer_resolution", "visualizer_style", "visualizer_together", "visualizer_waves", "visualizer_wormhole",
+}
 
 
 def theme_keys():

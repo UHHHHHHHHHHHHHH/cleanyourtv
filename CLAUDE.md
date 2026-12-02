@@ -53,7 +53,12 @@ The meme sounds of the mlg theme live in the gitignored `work/mlg/fx/` and in Ni
 The launcher reaches the network (only `Updater.java`), reads the TV's audio for the music visualizer, keeps
 several themes on the TV with a Theme screen, plays theme sound and sprite effects (`fx/`), and has a Visualizer
 tile. Upstream tests that encode the opposite are adjusted where the fork deliberately differs (for example
-`tests/test_launcher_no_network.py` lets `Updater.java` through); a few still fail on `release` and are known.
+`tests/test_launcher_no_network.py` lets `Updater.java` through), and upstream's CI (`.github/workflows/ci.yml`)
+is expected to stay green. Upstream's `maintainer-bot` workflow is switched off on the fork.
+
+The launcher is allowed to be heavier than upstream's: upstream budgets 576 KB for 1 GB TVs, the fork at most
+double that (1152 KB, the size gate in `ci.yml`). Where memory matters, measure the launcher running
+(`dumpsys meminfo com.gathin.tvhome` with the visualizer on), not the APK.
 
 ## Still upstream's rules
 
